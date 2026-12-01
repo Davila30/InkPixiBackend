@@ -11,6 +11,14 @@ El cliente Angular está en [InkPixiWeb](https://github.com/Davila30/InkPixiWeb)
   - Local: instalar PostgreSQL y crear una base llamada `inkpixi`.
   - En la nube: crear un proyecto gratuito en [Supabase](https://supabase.com).
 
+Comprueba que tienes Node, npm y Git con estos comandos (cada uno debe mostrar una versión):
+
+```bash
+node -v
+npm -v
+git --version
+```
+
 ## Puesta en marcha
 
 1. **Clonar el repositorio e instalar dependencias**
@@ -20,6 +28,21 @@ El cliente Angular está en [InkPixiWeb](https://github.com/Davila30/InkPixiWeb)
    cd InkPixiBackend
    npm install
    ```
+
+   `npm install` lee el `package.json` e instala **todas** las dependencias del proyecto en la
+   carpeta `node_modules/`, así que no hace falta instalar Express ni nada más por separado.
+   Las principales son:
+
+   | Paquete                    | Para qué sirve                                  |
+   | -------------------------- | ----------------------------------------------- |
+   | `express`                  | Servidor web y rutas de la API                  |
+   | `cors`                     | Permite las peticiones desde el cliente Angular |
+   | `dotenv`                   | Carga las variables del archivo `.env`          |
+   | `@prisma/client`, `prisma` | ORM y migraciones de la base de datos           |
+   | `bcrypt`                   | Cifrado de contraseñas                          |
+   | `typescript`, `tsx`        | Compilar y ejecutar el código TypeScript        |
+
+   Para comprobar que se instalaron: `npm ls --depth=0`.
 
 2. **Crear el archivo de variables de entorno**
 
