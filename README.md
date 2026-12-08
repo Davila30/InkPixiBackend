@@ -80,6 +80,8 @@ git --version
 | `npm run dev`   | Arranca el servidor con recarga automática         |
 | `npm run build` | Compila TypeScript a la carpeta `dist/`            |
 | `npm start`     | Ejecuta la versión compilada (`dist/index.js`)     |
+| `npx prisma db seed` | Carga los datos de prueba en la base de datos |
+> **Advertencia:** Al ejecutarse, el script **elimina todos los datos existentes** de las tablas antes de insertar los nuevos registros. Por seguridad, su ejecución está bloqueada si `NODE_ENV=production`.
 
 ## Problemas frecuentes
 

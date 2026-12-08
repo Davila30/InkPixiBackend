@@ -1,37 +1,28 @@
-// Datos de prueba de InkPixi: 10 usuarios, 1 portfolio por usuario, 5 dibujos por usuario,
-// categorías y favoritos/guardados.
+// Script de poblamiento (seed) de InkPixi:
+// Inserta 10 usuarios, 1 portfolio por usuario, 30 obras, categorías y favoritos/guardados.
 //
-// Uso (antes hay que generar prisma/seed-images.json):
-//   node scripts/fetch-met-drawings.mjs
+// Uso:
 //   npx prisma db seed
 //
 // ATENCIÓN: borra TODOS los datos de las tablas antes de insertar. Solo para desarrollo.
 
-import { readFileSync } from 'node:fs';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcrypt';
-import { buildSeed, SEED_PASSWORD, type MetDrawing } from './seed-data.js';
+import { buildSeed, SEED_PASSWORD } from './seed-data.js';
 
 const prisma = new PrismaClient();
-
-function loadDrawings(): MetDrawing[] {
-  const file = new URL('./seed-images.json', import.meta.url);
-  try {
-    return JSON.parse(readFileSync(file, 'utf8')) as MetDrawing[];
-  } catch {
-    throw new Error('No se pudo leer prisma/seed-images.json. Genéralo con: node scripts/fetch-met-drawings.mjs');
-  }
-}
 
 async function main() {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('El seed borra datos y no se puede ejecutar en producción.');
   }
 
-  const seed = buildSeed(loadDrawings());
+  console.warn('⚠️  ATENCIÓN: Se van a borrar todos los datos existentes de la base de datos antes de insertar los datos de prueba.');
+
+  const seed = buildSeed();
   const passwordHash = await bcrypt.hash(SEED_PASSWORD, Number(process.env.BCRYPT_SALT_ROUNDS ?? 10));
 
-  // Vaciar en orden de dependencias
+  // Vaciar en orden de dependencias (claves foráneas)
   await prisma.favorite.deleteMany();
   await prisma.imageCategory.deleteMany();
   await prisma.image.deleteMany();
@@ -94,7 +85,7 @@ async function main() {
   });
 
   console.log(
-    `Seed completado: ${seed.users.length} usuarios, ${seed.images.length} imágenes, ` +
+    `✅ Seed completado: ${seed.users.length} usuarios, ${seed.images.length} imágenes, ` +
       `${seed.favorites.length} favoritos/guardados. Contraseña de todos: ${SEED_PASSWORD}`,
   );
 }
