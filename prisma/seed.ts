@@ -17,7 +17,7 @@ async function main() {
     throw new Error('El seed borra datos y no se puede ejecutar en producción.');
   }
 
-  console.warn('⚠️  ATENCIÓN: Se van a borrar todos los datos existentes de la base de datos antes de insertar los datos de prueba.');
+  console.warn('ATENCIÓN: Se van a borrar todos los datos existentes de la base de datos antes de insertar los datos de prueba.');
 
   const seed = buildSeed();
   const passwordHash = await bcrypt.hash(SEED_PASSWORD, Number(process.env.BCRYPT_SALT_ROUNDS ?? 10));

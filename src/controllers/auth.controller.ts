@@ -30,6 +30,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       res.status(409).json({ message: error.message });
       return;
     }
+    console.error('Error en register:', error);
     res.status(500).json({ message: 'Error interno del servidor' });
   }
 };
@@ -57,6 +58,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       res.status(401).json({ message: error.message });
       return;
     }
+    console.error('Error en login:', error);
     res.status(500).json({ message: 'Error interno del servidor' });
   }
 };
