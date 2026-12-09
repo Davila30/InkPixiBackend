@@ -1,15 +1,27 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../config/prisma.js';
+import type { LoginInput, RegisterInput } from '../schemas/auth.schema.js';
 
-const jwtSecret = process.env.JWT_SECRET || 'inkpixi_super_secret_2026';
+const jwtSecret = process.env.JWT_SECRET;
 
-type RegisterUserData = {
-  email: string;
-  username: string;
-  password: string;
-  fullName?: string;
-};
+if (!jwtSecret) {
+  throw new Error('FATAL: JWT_SECRET no está definido en las variables de entorno.');
+}
+
+export class AuthConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AuthConflictError';
+  }
+}
+
+export class AuthUnauthorizedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AuthUnauthorizedError';
+  }
+}
 
 const createAccessToken = (userId: number): string =>
   jwt.sign({ userId }, jwtSecret, { expiresIn: '7d' });
@@ -31,7 +43,7 @@ const toAuthResult = (user: {
   },
 });
 
-export const registerUser = async (data: RegisterUserData) => {
+export const registerUser = async (data: RegisterInput) => {
   const existingUser = await prisma.user.findFirst({
     where: {
       OR: [{ email: data.email }, { username: data.username }],
@@ -39,7 +51,7 @@ export const registerUser = async (data: RegisterUserData) => {
   });
 
   if (existingUser) {
-    throw new Error('El email o nombre de usuario ya está registrado');
+    throw new AuthConflictError('El email o nombre de usuario ya está registrado');
   }
 
   const passwordHash = await bcrypt.hash(data.password, 10);
@@ -48,18 +60,18 @@ export const registerUser = async (data: RegisterUserData) => {
       email: data.email,
       username: data.username,
       passwordHash,
-      fullName: data.fullName || data.username,
+      fullName: data.fullName,
     },
   });
 
   return toAuthResult(user);
 };
 
-export const loginUser = async (email: string, password: string) => {
+export const loginUser = async ({ email, password }: LoginInput) => {
   const user = await prisma.user.findUnique({ where: { email } });
 
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
-    throw new Error('Credenciales incorrectas');
+    throw new AuthUnauthorizedError('Credenciales incorrectas');
   }
 
   return toAuthResult(user);
