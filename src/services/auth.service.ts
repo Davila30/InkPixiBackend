@@ -1,13 +1,8 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { env } from '../config/env.js';
 import { prisma } from '../config/prisma.js';
 import type { LoginInput, RegisterInput } from '../schemas/auth.schema.js';
-
-const jwtSecret = process.env.JWT_SECRET;
-
-if (!jwtSecret) {
-  throw new Error('FATAL: JWT_SECRET no está definido en las variables de entorno.');
-}
 
 export class AuthConflictError extends Error {
   constructor(message: string) {
@@ -24,7 +19,7 @@ export class AuthUnauthorizedError extends Error {
 }
 
 const createAccessToken = (userId: number): string =>
-  jwt.sign({ userId }, jwtSecret, { expiresIn: '7d' });
+  jwt.sign({ userId }, env.jwtSecret, { expiresIn: '7d' });
 
 const toAuthResult = (user: {
   id: number;
