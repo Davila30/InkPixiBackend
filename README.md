@@ -106,6 +106,20 @@ Todos los endpoints de autenticación están bajo el prefijo `/api/auth` y devue
   "fullName": "Artista InkPixi"
 }
 ```
+Todos los usuarios generados por el seed comparten la misma contraseña: **`InkPixi2026!`**
+
+| Usuario (`username`) | Email | Nombre completo | Ubicación |
+| :--- | :--- | :--- | :--- |
+| `ana_trazos` | `ana_trazos@inkpixi.test` | Ana García Ruiz | Madrid |
+| `marcos_tinta` | `marcos_tinta@inkpixi.test` | Marcos Fernández Gil | Barcelona |
+| `lucia_boceto` | `lucia_boceto@inkpixi.test` | Lucía Moreno Vidal | Valencia |
+| `pablo_carbon` | `pablo_carbon@inkpixi.test` | Pablo Sánchez Ortega | Sevilla |
+| `carmen_lineas` | `carmen_lineas@inkpixi.test` | Carmen Díaz Navarro | Zaragoza |
+| `javi_grafito` | `javi_grafito@inkpixi.test` | Javier Romero Castillo | Málaga |
+| `elena_sepia` | `elena_sepia@inkpixi.test` | Elena Torres Molina | Bilbao |
+| `hugo_croquis` | `hugo_croquis@inkpixi.test` | Hugo Vega Lara | Granada |
+| `sofia_pluma` | `sofia_pluma@inkpixi.test` | Sofía Herrero Campos | Valladolid |
+| `marta_estudio` | `marta_estudio@inkpixi.test` | Marta Iglesias León | Alicante |
 
 ## Scripts disponibles
 
