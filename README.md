@@ -24,7 +24,7 @@ git --version
 1. **Clonar el repositorio e instalar dependencias**
 
    ```bash
-   git clone https://github.com/Davila30/InkPixiBackend.git
+   git clone [https://github.com/Davila30/InkPixiBackend.git](https://github.com/Davila30/InkPixiBackend.git)
    cd InkPixiBackend
    npm install
    ```
@@ -39,7 +39,9 @@ git --version
    | `cors`                     | Permite las peticiones desde el cliente Angular |
    | `dotenv`                   | Carga las variables del archivo `.env`          |
    | `@prisma/client`, `prisma` | ORM y migraciones de la base de datos           |
+   | `zod`                      | Validación de esquemas de entrada               |
    | `bcrypt`                   | Cifrado de contraseñas                          |
+   | `jsonwebtoken`             | Generación y verificación de tokens JWT         |
    | `typescript`, `tsx`        | Compilar y ejecutar el código TypeScript        |
 
    Para comprobar que se instalaron: `npm ls --depth=0`.
@@ -50,8 +52,11 @@ git --version
    cp .env.example .env        # en Windows (PowerShell): copy .env.example .env
    ```
 
-   Abre `.env` y rellena `DATABASE_URL` y `DIRECT_URL` con los datos de tu base de datos
-   (en una base local ambas llevan la misma URL). `PORT` es opcional (por defecto, `3000`).
+   Abre `.env` y rellena las variables obligatorias (nunca subas este archivo al repositorio):
+
+   - `DATABASE_URL` y `DIRECT_URL`: URLs de conexión a PostgreSQL (en una base local ambas llevan la misma URL).
+   - `JWT_SECRET`: clave secreta aleatoria para firmar los tokens JWT (si falta, el servidor no arrancará).
+   - `PORT`: opcional (por defecto, `3000`).
 
 3. **Generar el cliente de Prisma y crear las tablas**
 
@@ -73,6 +78,49 @@ git --version
    Abre <http://localhost:3000/api/health>. Si responde `{"status":"ok","database":"connected",...}`,
    el servidor y la base de datos están conectados.
 
+## Endpoints de autenticación
+
+Todos los endpoints de autenticación están bajo el prefijo `/api/auth` y devuelven un `accessToken` JWT (vigencia de 7 días) junto con los datos públicos del usuario (sin `passwordHash`).
+
+| Método | Ruta | Acceso | Descripción |
+| ------ | ---- | ------ | ----------- |
+| `POST` | `/api/auth/register` | Público | Registra un nuevo usuario (`email`, `username`, `password`, `fullName` opcional) |
+| `POST` | `/api/auth/login` | Público | Inicia sesión con `email` y `password` |
+| `GET` | `/api/auth/me` | Privado (`Bearer <token>`) | Verifica el token JWT y devuelve el `userId` autenticado |
+
+### Códigos de respuesta HTTP
+
+- **`201 Created`**: Usuario registrado correctamente (`POST /api/auth/register`).
+- **`200 OK`**: Inicio de sesión o verificación de token correctos (`POST /api/auth/login`, `GET /api/auth/me`).
+- **`400 Bad Request`**: Datos de entrada inválidos (formato de email incorrecto, `username` fuera de 3-30 caracteres alfanuméricos o `password` menor de 8 caracteres).
+- **`401 Unauthorized`**: Credenciales incorrectas en el login, o cabecera `Authorization: Bearer <token>` ausente, inválida o caducada.
+- **`409 Conflict`**: El `email` o `username` ya está registrado en la base de datos.
+
+### Ejemplo de petición de registro
+
+```json
+{
+  "email": "artista@inkpixi.com",
+  "username": "artista_ink",
+  "password": "Password123!",
+  "fullName": "Artista InkPixi"
+}
+```
+Todos los usuarios generados por el seed comparten la misma contraseña: **`InkPixi2026!`**
+
+| Usuario (`username`) | Email | Nombre completo | Ubicación |
+| :--- | :--- | :--- | :--- |
+| `ana_trazos` | `ana_trazos@inkpixi.test` | Ana García Ruiz | Madrid |
+| `marcos_tinta` | `marcos_tinta@inkpixi.test` | Marcos Fernández Gil | Barcelona |
+| `lucia_boceto` | `lucia_boceto@inkpixi.test` | Lucía Moreno Vidal | Valencia |
+| `pablo_carbon` | `pablo_carbon@inkpixi.test` | Pablo Sánchez Ortega | Sevilla |
+| `carmen_lineas` | `carmen_lineas@inkpixi.test` | Carmen Díaz Navarro | Zaragoza |
+| `javi_grafito` | `javi_grafito@inkpixi.test` | Javier Romero Castillo | Málaga |
+| `elena_sepia` | `elena_sepia@inkpixi.test` | Elena Torres Molina | Bilbao |
+| `hugo_croquis` | `hugo_croquis@inkpixi.test` | Hugo Vega Lara | Granada |
+| `sofia_pluma` | `sofia_pluma@inkpixi.test` | Sofía Herrero Campos | Valladolid |
+| `marta_estudio` | `marta_estudio@inkpixi.test` | Marta Iglesias León | Alicante |
+
 ## Scripts disponibles
 
 | Comando         | Qué hace                                           |
@@ -81,10 +129,12 @@ git --version
 | `npm run build` | Compila TypeScript a la carpeta `dist/`            |
 | `npm start`     | Ejecuta la versión compilada (`dist/index.js`)     |
 | `npx prisma db seed` | Carga los datos de prueba en la base de datos |
-> **Advertencia:** Al ejecutarse, el script **elimina todos los datos existentes** de las tablas antes de insertar los nuevos registros. Por seguridad, su ejecución está bloqueada si `NODE_ENV=production`.
+
+> **Advertencia:** Al ejecutarse, el script **elimina todos los datos existentes** de las tablas antes de insertar los nuevos registros. Por seguridad, su ejecución está bloqueada si `NODE_ENV=production`. Consulta `prisma/seed.ts` y `prisma/seed-data.ts` para revisar los usuarios de ejemplo generados en entorno de desarrollo.
 
 ## Problemas frecuentes
 
+- **`FATAL: JWT_SECRET no está definido`**: añade la variable `JWT_SECRET` en tu archivo `.env` local.
 - **`/api/health` devuelve `503` / `database: "disconnected"`**: revisa `DATABASE_URL` en el `.env`
   y que la base de datos esté encendida.
 - **`Port 3000 is already in use`**: cambia `PORT` en el `.env` o cierra lo que use ese puerto.

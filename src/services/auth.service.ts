@@ -1,13 +1,8 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { env } from '../config/env.js';
 import { prisma } from '../config/prisma.js';
 import type { LoginInput, RegisterInput } from '../schemas/auth.schema.js';
-
-const jwtSecret = process.env.JWT_SECRET;
-
-if (!jwtSecret) {
-  throw new Error('FATAL: JWT_SECRET no está definido en las variables de entorno.');
-}
 
 export class AuthConflictError extends Error {
   constructor(message: string) {
@@ -24,7 +19,7 @@ export class AuthUnauthorizedError extends Error {
 }
 
 const createAccessToken = (userId: number): string =>
-  jwt.sign({ userId }, jwtSecret, { expiresIn: '7d' });
+  jwt.sign({ userId }, env.jwtSecret, { expiresIn: '7d' });
 
 const toAuthResult = (user: {
   id: number;
@@ -55,16 +50,25 @@ export const registerUser = async (data: RegisterInput) => {
   }
 
   const passwordHash = await bcrypt.hash(data.password, 10);
-  const user = await prisma.user.create({
-    data: {
-      email: data.email,
-      username: data.username,
-      passwordHash,
-      fullName: data.fullName,
-    },
-  });
 
-  return toAuthResult(user);
+  try {
+    const user = await prisma.user.create({
+      data: {
+        email: data.email,
+        username: data.username,
+        passwordHash,
+        fullName: data.fullName,
+      },
+    });
+
+    return toAuthResult(user);
+  } catch (error) {
+    // P2002 = violación de unicidad (dos registros a la vez con el mismo email o username)
+    if ((error as { code?: string }).code === 'P2002') {
+      throw new AuthConflictError('El email o nombre de usuario ya está registrado');
+    }
+    throw error;
+  }
 };
 
 export const loginUser = async ({ email, password }: LoginInput) => {
