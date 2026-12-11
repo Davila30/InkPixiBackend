@@ -5,6 +5,7 @@ import type { FieldError } from '../errors/http-error.js';
 export interface AppError extends Error {
   statusCode?: number;
   status?: number;
+  type?: string;
   errors?: FieldError[];
 }
 
@@ -22,9 +23,14 @@ export function errorHandler(
   }
 
   if (statusCode >= 400 && statusCode < 500) {
+    const message =
+      err.type === 'entity.parse.failed'
+        ? 'El cuerpo de la petición no es un JSON válido'
+        : err.message || 'Petición incorrecta';
+
     res.status(statusCode).json({
       status: statusCode,
-      message: err.message || 'Petición incorrecta',
+      message,
       ...(err.errors ? { errors: err.errors } : {}),
     });
     return;

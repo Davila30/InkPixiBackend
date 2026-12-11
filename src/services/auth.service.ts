@@ -50,16 +50,25 @@ export const registerUser = async (data: RegisterInput) => {
   }
 
   const passwordHash = await bcrypt.hash(data.password, 10);
-  const user = await prisma.user.create({
-    data: {
-      email: data.email,
-      username: data.username,
-      passwordHash,
-      fullName: data.fullName,
-    },
-  });
 
-  return toAuthResult(user);
+  try {
+    const user = await prisma.user.create({
+      data: {
+        email: data.email,
+        username: data.username,
+        passwordHash,
+        fullName: data.fullName,
+      },
+    });
+
+    return toAuthResult(user);
+  } catch (error) {
+    // P2002 = violación de unicidad (dos registros a la vez con el mismo email o username)
+    if ((error as { code?: string }).code === 'P2002') {
+      throw new AuthConflictError('El email o nombre de usuario ya está registrado');
+    }
+    throw error;
+  }
 };
 
 export const loginUser = async ({ email, password }: LoginInput) => {
