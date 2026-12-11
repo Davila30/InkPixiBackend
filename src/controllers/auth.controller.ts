@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
-import { loginSchema, registerSchema } from '../schemas/auth.schema.js';
+import type { LoginInput, RegisterInput } from '../schemas/auth.schema.js';
+
 import {
   AuthConflictError,
   AuthUnauthorizedError,
@@ -7,23 +8,11 @@ import {
   registerUser,
 } from '../services/auth.service.js';
 
+// req.body ya llega validado y limpio desde el middleware validate()
 export const register = async (req: Request, res: Response): Promise<void> => {
-  const parsed = registerSchema.safeParse(req.body);
-
-  if (!parsed.success) {
-    const firstIssue = parsed.error.issues[0];
-    res.status(400).json({
-      message: firstIssue ? firstIssue.message : 'Datos de registro inválidos',
-      errors: parsed.error.issues.map((issue) => ({
-        field: issue.path.join('.'),
-        message: issue.message,
-      })),
-    });
-    return;
-  }
 
   try {
-    const result = await registerUser(parsed.data);
+    const result = await registerUser(req.body as RegisterInput);
     res.status(201).json(result);
   } catch (error) {
     if (error instanceof AuthConflictError) {
@@ -36,22 +25,9 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 };
 
 export const login = async (req: Request, res: Response): Promise<void> => {
-  const parsed = loginSchema.safeParse(req.body);
-
-  if (!parsed.success) {
-    const firstIssue = parsed.error.issues[0];
-    res.status(400).json({
-      message: firstIssue ? firstIssue.message : 'Datos de inicio de sesión inválidos',
-      errors: parsed.error.issues.map((issue) => ({
-        field: issue.path.join('.'),
-        message: issue.message,
-      })),
-    });
-    return;
-  }
 
   try {
-    const result = await loginUser(parsed.data);
+    const result = await loginUser(req.body as LoginInput);
     res.status(200).json(result);
   } catch (error) {
     if (error instanceof AuthUnauthorizedError) {
@@ -61,4 +37,4 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     console.error('Error en login:', error);
     res.status(500).json({ message: 'Error interno del servidor' });
   }
-};
+}

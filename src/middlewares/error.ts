@@ -4,6 +4,7 @@ import { env } from '../config/env.js';
 export interface AppError extends Error {
   statusCode?: number;
   status?: number;
+  type?: string;
 }
 
 export function errorHandler(
@@ -16,10 +17,13 @@ export function errorHandler(
 
   console.error(`[Error ${statusCode}]:`, err);
 
-  if (statusCode >= 400 && statusCode < 500) {
-    res.status(statusCode).json({
-      message: err.message || 'Petición incorrecta',
-    });
+   if (statusCode >= 400 && statusCode < 500) {
+    // express.json() lanza este tipo de error cuando el cuerpo no es un JSON válido
+    const message =
+      err.type === 'entity.parse.failed'
+        ? 'El cuerpo de la petición no es un JSON válido'
+        : err.message || 'Petición incorrecta';
+    res.status(statusCode).json({ message });
     return;
   }
 
