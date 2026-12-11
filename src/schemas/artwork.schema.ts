@@ -60,4 +60,16 @@ export const createArtworkSchema = z.object({
   categories: z.preprocess(toCategoryList, categoriesList),
 });
 
+/**
+ * PUT /artworks/:id: todos los campos son opcionales y solo se cambia lo que se envía.
+ * Para quitar el precio o la descripción se envía el campo vacío.
+ */
+export const updateArtworkSchema = z.object({
+  title: titleField.optional(),
+  description: descriptionField.optional(),
+  price: priceField.optional(),
+  categories: z.preprocess(toCategoryList, categoriesList.optional()),
+});
+
 export type CreateArtworkInput = z.infer<typeof createArtworkSchema>;
+export type UpdateArtworkInput = z.infer<typeof updateArtworkSchema>;

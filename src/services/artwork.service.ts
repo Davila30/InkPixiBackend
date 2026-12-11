@@ -1,7 +1,7 @@
 import { Prisma, SaveType } from '@prisma/client';
 import { prisma } from '../config/prisma.js';
 import { HttpError } from '../errors/http-error.js';
-import type { CreateArtworkInput } from '../schemas/artwork.schema.js';
+import type { CreateArtworkInput, UpdateArtworkInput } from '../schemas/artwork.schema.js';
 import { deleteImage, uploadImage } from './image.service.js';
 
 /** Qué datos se cargan de cada obra para construir la respuesta */
@@ -55,6 +55,10 @@ async function deleteImageQuietly(publicId: string, reason: string): Promise<voi
   }
 }
 
+function isRecordNotFound(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025';
+}
+
 /** Crea la obra del usuario: sube la imagen y guarda la obra con sus categorías en una sola operación */
 export async function createArtwork(userId: number, input: CreateArtworkInput, file: Buffer) {
   // Se valida todo lo que se pueda ANTES de subir la imagen
@@ -84,4 +88,81 @@ export async function createArtwork(userId: number, input: CreateArtworkInput, f
     await deleteImageQuietly(image.publicId, 'falló el guardado en la base de datos');
     throw error;
   }
+}
+
+/**
+ * Actualiza una obra (solo se cambia lo que se envía).
+ * Con imagen nueva: se sube la nueva, se actualiza url/publicId y se borra la antigua.
+ */
+export async function updateArtwork(
+  artworkId: number,
+  oldPublicId: string,
+  input: UpdateArtworkInput,
+  file?: Buffer
+) {
+  const hasChanges =
+    file !== undefined ||
+    input.title !== undefined ||
+    input.description !== undefined ||
+    input.price !== undefined ||
+    input.categories !== undefined;
+  if (!hasChanges) {
+    throw new HttpError(400, 'No hay ningún cambio que guardar');
+  }
+
+  const categoryIds = input.categories ? await resolveCategoryIds(input.categories) : undefined;
+  const image = file ? await uploadImage(file) : undefined;
+
+  const data: Prisma.ImageUpdateInput = {};
+  if (input.title !== undefined) data.title = input.title;
+  if (input.description !== undefined) data.description = input.description;
+  if (input.price !== undefined) data.price = input.price;
+  if (image) {
+    data.url = image.url;
+    data.publicId = image.publicId;
+    data.format = image.format;
+    data.width = image.width;
+    data.height = image.height;
+    data.bytes = image.bytes;
+  }
+  if (categoryIds) {
+    // Las categorías enviadas sustituyen a las anteriores
+    data.categories = {
+      deleteMany: {},
+      create: categoryIds.map((categoryId) => ({ categoryId })),
+    };
+  }
+
+  try {
+    const record = await prisma.image.update({
+      where: { id: artworkId },
+      data,
+      include: artworkInclude,
+    });
+    if (image) {
+      await deleteImageQuietly(oldPublicId, 'imagen sustituida');
+    }
+    return toArtworkDto(record);
+  } catch (error) {
+    if (image) {
+      await deleteImageQuietly(image.publicId, 'falló la actualización en la base de datos');
+    }
+    if (isRecordNotFound(error)) {
+      throw new HttpError(404, 'Obra no encontrada');
+    }
+    throw error;
+  }
+}
+
+/** Borra la obra y, después, su imagen. Si la imagen falla solo se registra. */
+export async function deleteArtwork(artworkId: number, publicId: string): Promise<void> {
+  try {
+    await prisma.image.delete({ where: { id: artworkId } });
+  } catch (error) {
+    if (isRecordNotFound(error)) {
+      throw new HttpError(404, 'Obra no encontrada');
+    }
+    throw error;
+  }
+  await deleteImageQuietly(publicId, 'obra eliminada');
 }
