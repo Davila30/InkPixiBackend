@@ -28,4 +28,11 @@ export const env = {
   databaseUrl,
   directUrl: process.env.DIRECT_URL?.trim() || '',
   jwtSecret,
+  // Cloudinary es opcional al arrancar: sin estas variables el servidor funciona,
+  // pero subir o borrar imágenes responde 502 (ver image.service.ts)
+  cloudinary: {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME?.trim() || '',
+    apiKey: process.env.CLOUDINARY_API_KEY?.trim() || '',
+    apiSecret: process.env.CLOUDINARY_API_SECRET?.trim() || '',
+  },
 } as const;
