@@ -62,6 +62,82 @@ Todos los errores de los endpoints de obras y de usuario responden con JSON:
 | `likes` | number | nº de favoritos |
 | `uploadedAt` | string (ISO 8601) | |
 
+### Ejemplo de obra en JSON
+
+```json
+{
+  "id": 42,
+  "title": "Estudio de iluminación lateral",
+  "description": "Práctica de claroscuro en rostro.",
+  "imageUrl": "https://res.cloudinary.com/.../obra.jpg",
+  "publicId": "inkpixi/obra",
+  "width": 900,
+  "height": 1200,
+  "price": 45,
+  "authorId": 7,
+  "author": "Marta Iglesias León",
+  "categories": ["Boceto", "Retrato"],
+  "likes": 3,
+  "uploadedAt": "2026-12-01T10:00:00.000Z"
+}
+```
+
+**Categorías de una obra:** una obra puede tener varias categorías (relación N:M con la tabla `ImageCategory`). Por eso `categories` es siempre una **lista de nombres** (`string[]`), tanto al **leer** obras (`GET`) como al **enviarlas** (`POST` y `PUT`). Los nombres tienen que ser de la lista de `GET /categories`.
+
+## Objeto Category (categoría)
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `id` | number | |
+| `name` | string | nombre que se usa en `categories` y en el filtro `?category=` |
+
+```json
+[
+  { "id": 6, "name": "Arquitectura" },
+  { "id": 7, "name": "Boceto" },
+  { "id": 1, "name": "Concept Art" }
+]
+```
+
+Las categorías del seed son: Arquitectura, Boceto, Concept Art, Diseño de Personajes, Entornos y Escenarios, Ilustración Digital y Retrato.
+
+## Respuesta paginada
+
+Las listas largas (`GET /artworks`) no devuelven todo de golpe, sino **una página**. La respuesta lleva las obras y los datos para saber dónde estamos:
+
+| Campo | Tipo | Qué es |
+|---|---|---|
+| `data` | Artwork[] | Las obras de esta página |
+| `page` | number | Página actual (la primera es la 1) |
+| `limit` | number | Obras por página |
+| `total` | number | Obras que cumplen los filtros, contando todas las páginas |
+| `totalPages` | number | Número de páginas (como mínimo 1) |
+
+```json
+{
+  "data": [ /* objetos Artwork */ ],
+  "page": 2,
+  "limit": 10,
+  "total": 30,
+  "totalPages": 3
+}
+```
+
+## Ejemplo de error de validación
+
+Si un parámetro o un campo está mal, la respuesta es `400` y `errors` dice qué campo falla:
+
+```json
+{
+  "status": 400,
+  "message": "page empieza en 1",
+  "errors": [
+    { "field": "page", "message": "page empieza en 1" },
+    { "field": "sortBy", "message": "sortBy solo puede ser date o price" }
+  ]
+}
+```
+
 ## Endpoints
 
 ### GET /categories — lista de categorías (INK-137)
@@ -182,6 +258,21 @@ Protegido. Devuelve el usuario autenticado, su portfolio y sus obras (más recie
 | 200 | OK |
 | 401 | Token ausente, inválido o caducado |
 | 404 | El usuario del token ya no existe |
+
+## Resumen de códigos HTTP
+
+| Código | Significado | Ejemplo en InkPixi |
+|---|---|---|
+| 200 | Todo bien | Listado, detalle, login, editar |
+| 201 | Creado | Registro, publicar obra |
+| 204 | Hecho, sin contenido | Borrar obra |
+| 400 | Datos o parámetros no válidos | `?page=0`, falta el título |
+| 401 | Falta el token o no es válido | Publicar sin iniciar sesión |
+| 403 | No tienes permiso | Editar la obra de otro |
+| 404 | No existe | Obra o ruta que no existe |
+| 409 | Ya existe | Email o usuario repetido al registrarse |
+| 500 | Fallo inesperado del servidor | — |
+| 502 | Falla un servicio externo | Cloudinary no responde |
 
 ## Otros códigos
 
