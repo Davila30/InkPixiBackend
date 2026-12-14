@@ -3,6 +3,34 @@
 Fuente de verdad de la API. Base: `http://localhost:3000/api` (puerto según `PORT`).
 Las rutas protegidas necesitan la cabecera `Authorization: Bearer <token>` (el token se obtiene en `/auth/login` o `/auth/register`).
 
+## Recursos y endpoints
+
+La API trabaja con estos **recursos** (tablas de la base de datos):
+
+| Recurso | Tabla | Qué guarda |
+|---|---|---|
+| Usuario | `User` | Datos de la cuenta y del perfil |
+| Obra | `Image` | Cada dibujo publicado, con su imagen en Cloudinary |
+| Categoría | `Category` | Tipos de obra (Boceto, Retrato...). Una obra tiene varias (tabla `ImageCategory`) |
+| Portfolio | `Portfolio` | Título y descripción del portfolio de cada usuario |
+| Favorito | `Favorite` | Obras que un usuario marca como favorita o guardada |
+
+Todos los **endpoints** (las rutas empiezan por `/api`):
+
+| Método | Ruta | Acceso | Para qué sirve | Estado |
+|---|---|---|---|---|
+| `POST` | `/auth/register` | Público | Crear una cuenta | Hecho |
+| `POST` | `/auth/login` | Público | Iniciar sesión | Hecho |
+| `GET` | `/auth/me` | Con token | Comprobar el token | Hecho |
+| `GET` | `/health` | Público | Ver si el servidor y la base de datos funcionan | Hecho |
+| `GET` | `/categories` | Público | Lista de categorías | Hecho |
+| `GET` | `/artworks` | Público | Catálogo de obras con páginas, búsqueda, filtros y orden | Hecho |
+| `GET` | `/artworks/:id` | Público | Una obra | Hecho |
+| `POST` | `/artworks` | Con token | Publicar una obra | Hecho |
+| `PUT` | `/artworks/:id` | Con token (autor) | Editar una obra | Hecho |
+| `DELETE` | `/artworks/:id` | Con token (autor) | Borrar una obra | Hecho |
+| `GET` | `/users/me` | Con token | Mi perfil con mis obras | Hecho |
+
 ## Formato de error
 
 Todos los errores de los endpoints de obras y de usuario responden con JSON:
@@ -35,6 +63,47 @@ Todos los errores de los endpoints de obras y de usuario responden con JSON:
 | `uploadedAt` | string (ISO 8601) | |
 
 ## Endpoints
+
+### GET /categories — lista de categorías (INK-137)
+
+Público. Devuelve todas las categorías ordenadas por nombre. Los clientes las usan para el filtro, así no tienen listas fijas.
+
+| Código | Cuándo |
+|---|---|
+| 200 | OK (lista de objetos Category) |
+
+### GET /artworks — catálogo de obras (INK-120)
+
+Público. Devuelve una página de obras. Todos los parámetros van en la URL y son opcionales:
+
+| Parámetro | Tipo | Por defecto | Qué hace |
+|---|---|---|---|
+| `page` | número ≥ 1 | `1` | Página que se pide (la primera es la 1) |
+| `limit` | número de 1 a 50 | `10` | Obras por página |
+| `search` | texto (máx. 100) | — | Busca en el título y en la descripción, sin distinguir mayúsculas |
+| `category` | texto | — | Solo obras que tengan esa categoría (sin distinguir mayúsculas) |
+| `authorId` | número ≥ 1 | — | Solo obras de ese usuario |
+| `sortBy` | `date` o `price` | `date` | Ordenar por fecha de subida o por precio |
+| `order` | `asc` o `desc` | `desc` | `asc` = de menor a mayor, `desc` = de mayor a menor |
+
+Ejemplo: `GET /api/artworks?page=2&limit=12&search=retrato&category=Boceto&sortBy=price&order=asc`
+
+Al ordenar por precio, las obras sin precio (`null`) van siempre al final.
+
+| Código | Cuándo |
+|---|---|
+| 200 | OK (respuesta paginada de objetos Artwork). Si la página no tiene obras, `data` viene vacío |
+| 400 | Algún parámetro no es válido (`errors` dice cuál) |
+
+### GET /artworks/:id — una obra (INK-121)
+
+Público.
+
+| Código | Cuándo |
+|---|---|
+| 200 | OK (objeto Artwork) |
+| 400 | `:id` no es un número entero |
+| 404 | La obra no existe (`"Obra no encontrada"`) |
 
 ### POST /artworks — crear obra (INK-127)
 
