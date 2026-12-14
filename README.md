@@ -121,6 +121,26 @@ Todos los usuarios generados por el seed comparten la misma contraseña: **`InkP
 | `sofia_pluma` | `sofia_pluma@inkpixi.test` | Sofía Herrero Campos | Valladolid |
 | `marta_estudio` | `marta_estudio@inkpixi.test` | Marta Iglesias León | Alicante |
 
+## Contrato REST y pruebas
+
+Todas las rutas de la API, los datos que reciben y devuelven, y los códigos de error están en el **contrato REST**:
+
+**[docs/api-contract.md](docs/api-contract.md)**
+
+Es la referencia del equipo: si una ruta cambia, se cambia primero en el contrato. Android y Angular se guían por él.
+
+Para probar el catálogo hay una colección de **Postman** en `postman/collections/InkPixi-catalogo.postman_collection.json`:
+
+1. Arranca el servidor (`npm run dev`) con el seed cargado (`npx prisma db seed`).
+2. En Postman, **Import** y elige el archivo de la colección.
+3. Pulsa **Run** sobre la colección. Todas las pruebas deben salir en verde.
+
+También se puede lanzar desde la terminal:
+
+```bash
+npx newman run postman/collections/InkPixi-catalogo.postman_collection.json
+```
+
 ## Scripts disponibles
 
 | Comando         | Qué hace                                           |

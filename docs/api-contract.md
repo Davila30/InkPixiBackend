@@ -140,7 +140,7 @@ Si un parámetro o un campo está mal, la respuesta es `400` y `errors` dice qu�
 
 ## Endpoints
 
-### GET /categories — lista de categorías (INK-137)
+### GET /categories — lista de categorías
 
 Público. Devuelve todas las categorías ordenadas por nombre. Los clientes las usan para el filtro, así no tienen listas fijas.
 
@@ -148,7 +148,7 @@ Público. Devuelve todas las categorías ordenadas por nombre. Los clientes las 
 |---|---|
 | 200 | OK (lista de objetos Category) |
 
-### GET /artworks — catálogo de obras (INK-120)
+### GET /artworks — catálogo de obras
 
 Público. Devuelve una página de obras. Todos los parámetros van en la URL y son opcionales:
 
@@ -171,7 +171,7 @@ Al ordenar por precio, las obras sin precio (`null`) van siempre al final.
 | 200 | OK (respuesta paginada de objetos Artwork). Si la página no tiene obras, `data` viene vacío |
 | 400 | Algún parámetro no es válido (`errors` dice cuál) |
 
-### GET /artworks/:id — una obra (INK-121)
+### GET /artworks/:id — una obra
 
 Público.
 
@@ -280,3 +280,11 @@ Protegido. Devuelve el usuario autenticado, su portfolio y sus obras (más recie
 |---|---|
 | 404 | Ruta inexistente (`{"status":404,"message":"Ruta no encontrada"}`) |
 | 500 | Error interno inesperado |
+
+## Historial de cambios
+
+| Versión | Qué cambia |
+|---|---|
+| 0.1 | Borrador del contrato en el repositorio de la web (ya no se usa) |
+| 1.0 | Contrato en el backend: obras (crear, editar, borrar), perfil y formato de error |
+| 1.1 | Se añaden los recursos, la lista de endpoints, el catálogo (`GET /artworks`, `GET /artworks/:id`), las categorías (`GET /categories`), la respuesta paginada y el resumen de códigos HTTP |
