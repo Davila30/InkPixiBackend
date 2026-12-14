@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma.js';
+import { HttpError } from '../errors/http-error.js';
 import type { ArtworkQuery } from '../schemas/catalog.schema.js';
 import { artworkInclude, toArtworkDto } from './artwork.service.js';
 
@@ -55,4 +56,18 @@ export async function getArtworks(query: ArtworkQuery) {
     // Como mínimo 1 página, aunque no haya obras
     totalPages: Math.max(1, Math.ceil(total / query.limit)),
   };
+}
+
+/** Una obra por su id. 404 si no existe. */
+export async function getArtworkById(id: number) {
+  const record = await prisma.image.findUnique({
+    where: { id },
+    include: artworkInclude,
+  });
+
+  if (!record) {
+    throw new HttpError(404, 'Obra no encontrada');
+  }
+
+  return toArtworkDto(record);
 }
