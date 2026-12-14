@@ -24,7 +24,7 @@ git --version
 1. **Clonar el repositorio e instalar dependencias**
 
    ```bash
-   git clone [https://github.com/Davila30/InkPixiBackend.git](https://github.com/Davila30/InkPixiBackend.git)
+   git clone https://github.com/Davila30/InkPixiBackend.git
    cd InkPixiBackend
    npm install
    ```
@@ -151,6 +151,91 @@ npx newman run postman/collections/InkPixi-catalogo.postman_collection.json
 | `npx prisma db seed` | Carga los datos de prueba en la base de datos |
 
 > **Advertencia:** Al ejecutarse, el script **elimina todos los datos existentes** de las tablas antes de insertar los nuevos registros. Por seguridad, su ejecución está bloqueada si `NODE_ENV=production`. Consulta `prisma/seed.ts` y `prisma/seed-data.ts` para revisar los usuarios de ejemplo generados en entorno de desarrollo.
+
+## Arquitectura
+
+El backend está organizado **por capas**. Cada capa tiene un trabajo y solo habla con la siguiente, así el código es más fácil de leer y de cambiar.
+
+### Carpetas
+
+```
+src/
+├── index.ts          Arranca el servidor en el puerto del .env
+├── app.ts            Crea la app de Express y registra las rutas y el manejo de errores
+├── config/           Configuración: variables de entorno, Prisma y Cloudinary
+├── routes/           Rutas: qué URL va a qué controlador
+├── middlewares/      Pasos intermedios: token, dueño de la obra, validación, subida de archivos, errores
+├── controllers/      Leen la petición y devuelven la respuesta
+├── services/         Lógica y consultas a la base de datos con Prisma
+├── schemas/          Esquemas de zod para validar los datos que llegan
+├── errors/           La clase HttpError (error con código HTTP)
+└── utils/            Funciones de ayuda (parseOrThrow)
+prisma/               Esquema de la base de datos, migraciones y seed
+docs/                 Contrato REST
+postman/              Colecciones de Postman
+```
+
+### Qué hace cada capa
+
+| Capa | Hace | No hace |
+|---|---|---|
+| **Ruta** | Une un método y una URL con sus middlewares y su controlador | Nada de lógica |
+| **Middleware** | Comprueba algo antes del controlador (token, datos válidos...) y si falla corta con un error | Consultas que no sean suyas |
+| **Controlador** | Coge los datos de la petición, llama al servicio y envía la respuesta con su código | Consultas a la base de datos |
+| **Servicio** | Hace el trabajo de verdad: consultas con Prisma, reglas, convertir datos | Saber nada de `req` ni de `res` |
+| **Prisma** | Traduce las consultas a SQL para PostgreSQL | — |
+
+### Ejemplo: el camino de una petición
+
+Cuando alguien pide `GET /api/artworks?page=2&search=retrato`:
+
+1. **`app.ts`** manda todo lo que empieza por `/api` a las rutas.
+2. **`routes/catalog.routes.ts`** encuentra la ruta:
+
+   ```ts
+   router.get('/artworks', validateQuery(artworkQuerySchema), listArtworks);
+   ```
+
+3. **`middlewares/validate-query.ts`** comprueba los parámetros con el esquema de **`schemas/catalog.schema.ts`**. Si `page` fuera `0`, respondería `400` aquí mismo. Si todo va bien, deja los datos limpios en `res.locals.query` (por ejemplo `page` ya es el número `2`).
+4. **`controllers/catalog.controller.ts`** llama al servicio y responde:
+
+   ```ts
+   const result = await getArtworks(query);
+   res.status(200).json(result);
+   ```
+
+5. **`services/catalog.service.ts`** prepara el filtro y pide a **Prisma** la página y el total a la vez:
+
+   ```ts
+   const [records, total] = await prisma.$transaction([
+     prisma.image.findMany({ where, orderBy, skip, take: query.limit, include: artworkInclude }),
+     prisma.image.count({ where }),
+   ]);
+   ```
+
+6. Si en cualquier paso se lanza un **`HttpError`** (por ejemplo `404 Obra no encontrada`), Express lo manda a **`middlewares/error.ts`**, que lo convierte en una respuesta JSON con el formato del contrato. Las rutas que no existen responden `404` desde `app.ts`.
+
+### Variables de entorno
+
+Se leen en **`config/env.ts`**. Si falta una obligatoria, el servidor no arranca y dice cuál falta.
+
+| Variable | Obligatoria | Para qué |
+|---|---|---|
+| `DATABASE_URL` | Sí | Conexión de la API a PostgreSQL |
+| `DIRECT_URL` | Para migraciones | Conexión directa que usa Prisma al migrar |
+| `JWT_SECRET` | Sí | Firmar los tokens (32 caracteres o más en producción) |
+| `PORT` | No | Puerto del servidor (3000 por defecto) |
+| `CLOUDINARY_*` | No | Subir y borrar imágenes (sin ellas, subir responde 502) |
+
+### Base de datos: migraciones y seed
+
+| Comando | Qué hace |
+|---|---|
+| `npx prisma generate` | Crea el cliente de Prisma a partir de `prisma/schema.prisma` |
+| `npx prisma migrate deploy` | Crea o actualiza las tablas con las migraciones de `prisma/migrations` |
+| `npx prisma migrate dev --name nombre` | Crea una migración nueva después de cambiar el esquema |
+| `npx prisma db seed` | Borra los datos y carga los de prueba (10 usuarios y 30 obras) |
+| `npx prisma studio` | Abre una web para ver y editar las tablas |
 
 ## Problemas frecuentes
 
