@@ -1,0 +1,296 @@
+{
+  "info": {
+    "name": "InkPixi - Catálogo",
+    "description": "Pruebas del catálogo: categorías, listado con páginas, búsqueda, filtros, orden y detalle. Hay que tener el servidor arrancado y el seed cargado.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Categorías",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/categories"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+              "pm.test('Devuelve una lista con id y name', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.be.an('array').that.is.not.empty;",
+              "  pm.expect(body[0]).to.have.keys('id', 'name');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Listado sin parámetros (valores por defecto)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/artworks"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('Página 1 con 10 obras como máximo', () => {",
+              "  pm.expect(body.page).to.eql(1);",
+              "  pm.expect(body.limit).to.eql(10);",
+              "  pm.expect(body.data.length).to.be.at.most(10);",
+              "});",
+              "pm.test('Trae los datos de paginación', () => pm.expect(body).to.have.keys('data', 'page', 'limit', 'total', 'totalPages'));",
+              "// Se guarda el id de la primera obra para la petición del detalle",
+              "pm.collectionVariables.set('artworkId', body.data[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Página 2 con 5 obras",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/artworks?page=2&limit=5"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+              "pm.test('Devuelve la página 2 con 5 obras', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.page).to.eql(2);",
+              "  pm.expect(body.data.length).to.eql(5);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Búsqueda sin distinguir mayúsculas",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/artworks?search=ESTUDIO&limit=50"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+              "pm.test('Todas contienen el texto en el título o la descripción', () => {",
+              "  pm.response.json().data.forEach((obra) => {",
+              "    const texto = (obra.title + ' ' + (obra.description || '')).toLowerCase();",
+              "    pm.expect(texto).to.include('estudio');",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filtro por categoría",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/artworks?category=Boceto&limit=50"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+              "pm.test('Todas tienen la categoría Boceto', () => {",
+              "  pm.response.json().data.forEach((obra) => pm.expect(obra.categories).to.include('Boceto'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orden por precio de menor a mayor",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/artworks?sortBy=price&order=asc&limit=50"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+              "pm.test('Los precios van de menor a mayor y los null al final', () => {",
+              "  const precios = pm.response.json().data.map((obra) => obra.price);",
+              "  const conPrecio = precios.filter((p) => p !== null);",
+              "  pm.expect(conPrecio).to.eql([...conPrecio].sort((a, b) => a - b));",
+              "  pm.expect(precios.slice(conPrecio.length).every((p) => p === null)).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orden por fecha, más recientes primero",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/artworks?sortBy=date&order=desc&limit=50"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+              "pm.test('Las fechas van de la más nueva a la más vieja', () => {",
+              "  const fechas = pm.response.json().data.map((obra) => new Date(obra.uploadedAt).getTime());",
+              "  pm.expect(fechas).to.eql([...fechas].sort((a, b) => b - a));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Parámetros no válidos",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/artworks?page=0&limit=100&sortBy=nombre"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+              "pm.test('Trae message y la lista de errores por campo', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.message).to.be.a('string');",
+              "  pm.expect(body.errors.map((e) => e.field)).to.include.members(['page', 'limit', 'sortBy']);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Detalle de una obra",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/artworks/{{artworkId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+              "pm.test('Es la obra pedida y trae el autor y el precio', () => {",
+              "  const obra = pm.response.json();",
+              "  pm.expect(obra.id).to.eql(Number(pm.collectionVariables.get('artworkId')));",
+              "  pm.expect(obra).to.include.keys('author', 'authorId', 'categories', 'price', 'imageUrl');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Detalle de una obra que no existe",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/artworks/999999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 404', () => pm.response.to.have.status(404));",
+              "pm.test('Mensaje Obra no encontrada', () => pm.expect(pm.response.json().message).to.eql('Obra no encontrada'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Detalle con id que no es un número",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/artworks/abc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ruta que no existe",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/no-existe"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "artworkId",
+      "value": "1"
+    }
+  ]
+}
