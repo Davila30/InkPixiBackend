@@ -1,11 +1,3 @@
-// Descarga del API público del Met (sin clave) una lista de dibujos en DOMINIO PÚBLICO
-// y la guarda en prisma/seed-images.json para que la use prisma/seed.ts.
-//
-// Uso:  node scripts/fetch-met-drawings.mjs
-// Requiere Node 18+ (fetch global). Solo hay que ejecutarlo una vez y subir el JSON al repo.
-//
-// Documentación del API: https://metmuseum.github.io/
-
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
