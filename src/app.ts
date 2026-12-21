@@ -29,3 +29,4 @@ app.use((_req, _res, next) => {
 
 // Siempre el último: convierte los errores en respuestas JSON
 app.use(errorHandler);
+export default app;
